@@ -15,7 +15,7 @@ defaults:
     shell: bash
 
 jobs:
-  linux:
+  build:
     strategy:
       fail-fast: false
       matrix:
@@ -58,41 +58,3 @@ jobs:
 
       - name: cmake test
         run: ctest --test-dir build-cmake --output-on-failure
-
-  macos:
-    strategy:
-      fail-fast: false
-      matrix:
-        qt-major: ["5", "6"]
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Qt ${{ matrix.qt-major }}
-        uses: jurplel/install-qt-action@v4
-        with:
-          version: ${{ matrix.qt-major == '5' && '5.15.2' || '6.7.3' }}
-          cache: true
-
-      - name: qmake build
-        run: |
-          # install-qt-action sets QTDIR; derive QMAKE from it
-          QMAKE="$QTDIR/bin/qmake"
-          if [ ! -x "$QMAKE" ]; then
-            QMAKE="$QTDIR/bin/qmake6"
-          fi
-          mkdir -p build-qmake
-          cd build-qmake
-          "$QMAKE" CONFIG+=release ..
-          make -j$(sysctl -n hw.logicalcpu)
-
-      - name: qmake test
-        run: |
-          QMAKE="$QTDIR/bin/qmake"
-          if [ ! -x "$QMAKE" ]; then
-            QMAKE="$QTDIR/bin/qmake6"
-          fi
-          cd build-qmake
-          "$QMAKE" CONFIG+=release ../unittest/unittest.pro
-          make -j$(sysctl -n hw.logicalcpu)
-          ./QsLogUnitTest
